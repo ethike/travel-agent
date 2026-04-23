@@ -1,0 +1,11 @@
+langgraph
+langchain-openai
+tavily-python
+python-dotenv
+fastapi
+uvicorn
+pytest
+mcp[cli]
+requests
+duffel-api
+httpx
