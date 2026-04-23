@@ -10,7 +10,9 @@ from mcp_server.tools.tourism import get_tourism_info
 from mcp_server.tools.activities import search_activities
 from mcp_server.tools.transport import get_transport_options
 
+import httpx
 from a2a.client import create_client
+from a2a.client.client import ClientConfig
 from a2a.types.a2a_pb2 import SendMessageRequest, Role
 
 
@@ -92,7 +94,8 @@ async def budget_node(state: ItineraryState) -> dict:
         f"Destinations : {', '.join(state['destinations'])}."
     )
 
-    async with await create_client("http://localhost:8001") as client:
+    config = ClientConfig(httpx_client=httpx.AsyncClient(timeout=120.0))
+    async with await create_client("http://localhost:8001", client_config=config) as client:
         budget_text = ""
         async for response in client.send_message(req):
             if response.HasField("task"):

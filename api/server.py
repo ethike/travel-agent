@@ -23,14 +23,11 @@ async def home():
 
 @app.post("/chat")
 async def chat(query: Query):
-    result = graph.invoke({
+    result = await graph.ainvoke({
         "user_query": query.message,
-        "destinations": [],
-        "weather_data": {},
-        "tourism_data": {},
-        "budget_result": "",
-        "itinerary": "",
         "guardrail_ok": False,
+        "destinations": [],
+        "itinerary": "",
         "final_response": ""
     })
     return {
