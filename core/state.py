@@ -1,14 +1,21 @@
-from typing import TypedDict, List, Annotated
+from typing import TypedDict, List
 
-def merge_dicts(a: dict, b: dict) -> dict:
-    return {**a, **b}
 
 class TravelState(TypedDict):
     user_query: str
+    guardrail_ok: bool
     destinations: List[str]
-    weather_data:   Annotated[dict, merge_dicts]
-    tourism_data:   Annotated[dict, merge_dicts]
-    budget_result:  str   # sortie du BudgetAgent A2A
-    itinerary:      str   # sortie de l'ItineraryAgent A2A
-    guardrail_ok:   bool
+    itinerary: str
     final_response: str
+
+
+class ItineraryState(TypedDict):
+    user_query: str
+    destinations: List[str]
+    params: dict
+    weather_data: dict
+    tourism_data: dict
+    activities_data: dict
+    transport_data: dict
+    budget_data: str
+    itinerary: str

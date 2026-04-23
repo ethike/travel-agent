@@ -9,3 +9,6 @@ mcp[cli]
 requests
 duffel-api
 httpx
+a2a-sdk[http-server]
+starlette
+sse-starlette

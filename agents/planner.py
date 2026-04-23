@@ -1,46 +1,44 @@
 from core.llm_client import llm
 
+
 def planner_node(state: dict) -> dict:
     print(f"[Planner] Analyse de la requête : {state['user_query']}")
 
-    prompt_extract = f"""
+    prompt = f"""
     Extrais uniquement les noms de villes ou de pays mentionnés dans cette requête.
     Réponds UNIQUEMENT avec les noms séparés par des virgules, sans rien ajouter d'autre.
-    
+
     Requête : {state['user_query']}
     """
-    response = llm.invoke(prompt_extract)
+    response = llm.invoke(prompt)
     destinations = [d.strip() for d in response.content.split(",")]
 
     print(f"[Planner] Destinations extraites : {destinations}")
-    return {"destinations": destinations}  # ← uniquement ce que je modifie
+    return {"destinations": destinations}
 
 
 def aggregator_node(state: dict) -> dict:
-    print("[Planner] Agrégation des résultats...")
+    print("[Aggregator] Rédaction de la réponse finale...")
 
-    prompt_final = f"""
+    prompt = f"""
     L'utilisateur a demandé : {state['user_query']}
 
-    --- ITINÉRAIRE (généré par ItineraryAgent) ---
+    --- ITINÉRAIRE COMPLET ---
     {state.get('itinerary', 'Non disponible')}
 
-    --- BUDGET ESTIMÉ (généré par BudgetAgent) ---
-    {state.get('budget_result', 'Non disponible')}
-
-    --- DONNÉES MÉTÉO ---
-    {state['weather_data']}
-
-    --- ATTRACTIONS TOURISTIQUES ---
-    {state['tourism_data']}
-
-    Rédige une réponse finale synthétique en français qui présente :
-    1. L'itinéraire jour par jour
-    2. Le budget récapitulatif
-    3. Les conditions météo à anticiper
-    Ne répète pas les informations inutilement. Sois clair, pratique et bien structuré.
+    Rédige une réponse finale claire et bien structurée en français.
+    L'itinéraire contient déjà les informations de météo, budget, transport et activités.
+    Présente-les de façon synthétique et agréable à lire pour l'utilisateur.
     """
-    response = llm.invoke(prompt_final)
+    response = llm.invoke(prompt)
 
-    print("[Planner] Réponse finale générée ✓")
-    return {"final_response": response.content}  # ← uniquement ce que je modifie
+    print("[Aggregator] Réponse finale générée ✓")
+    return {"final_response": response.content}
+
+
+def route_after_planner(state: dict) -> str:
+    if state.get("itinerary"):
+        print("[Planner] Itinéraire reçu → agrégation")
+        return "aggregate"
+    print("[Planner] Pas d'itinéraire → lancement itinerary_subgraph")
+    return "itinerary"
