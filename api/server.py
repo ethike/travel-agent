@@ -26,13 +26,10 @@ async def chat(query: Query):
     result = await graph.ainvoke({
         "user_query": query.message,
         "guardrail_ok": False,
-        "destinations": [],
-        "itinerary": "",
         "final_response": ""
     })
     return {
         "response": result["final_response"],
-        "destinations": result.get("destinations", []),
         "guardrail_ok": result.get("guardrail_ok", False)
     }
 

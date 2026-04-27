@@ -1,7 +1,7 @@
 import uuid
 from a2a.server.agent_execution import AgentExecutor, RequestContext
 from a2a.server.events.event_queue_v2 import EventQueue
-from a2a.types.a2a_pb2 import Task, TaskStatus, TaskState, Artifact, Part
+from a2a.types.a2a_pb2 import Task, TaskState
 from services.budget_agent.agent import run_budget_agent
 
 
@@ -11,7 +11,7 @@ class BudgetAgentExecutor(AgentExecutor):
         user_text = context.get_user_input()
         print(f"[BudgetAgentExecutor] Message reçu : {user_text}")
 
-        result_text = run_budget_agent(user_text)
+        result_text = await run_budget_agent(user_text)
 
         task = Task()
         task.id = context.task_id or str(uuid.uuid4())

@@ -9,7 +9,7 @@ from mcp_server.tools.activities import search_activities as _search_activities
 from mcp_server.tools.transport import get_transport_options as _get_transport_options
 from mcp_server.tools.cost_index import get_city_cost_index as _get_city_cost_index
 
-mcp = FastMCP("travel-tools")
+mcp = FastMCP("travel-tools", host="0.0.0.0", port=8006)
 
 
 @mcp.tool()
@@ -69,4 +69,4 @@ def get_city_cost_index(city: str) -> dict:
 
 
 if __name__ == "__main__":
-    mcp.run()
+    mcp.run(transport="streamable-http")
