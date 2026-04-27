@@ -13,22 +13,26 @@ from core.state import TravelState
 
 
 async def _call_a2a_agent(url: str, message: str) -> str:
-    req = SendMessageRequest()
-    req.message.message_id = str(uuid.uuid4())
-    req.message.role = Role.Value("ROLE_USER")
-    part = req.message.parts.add()
-    part.text = message
+    try:
+        req = SendMessageRequest()
+        req.message.message_id = str(uuid.uuid4())
+        req.message.role = Role.Value("ROLE_USER")
+        part = req.message.parts.add()
+        part.text = message
 
-    config = ClientConfig(httpx_client=httpx.AsyncClient(timeout=120.0))
-    async with await create_client(url, client_config=config) as client:
-        result = ""
-        async for response in client.send_message(req):
-            if response.HasField("task"):
-                for artifact in response.task.artifacts:
-                    for p in artifact.parts:
-                        if p.HasField("text"):
-                            result += p.text
-    return result or "Aucune réponse reçue."
+        config = ClientConfig(httpx_client=httpx.AsyncClient(timeout=120.0))
+        async with await create_client(url, client_config=config) as client:
+            result = ""
+            async for response in client.send_message(req):
+                if response.HasField("task"):
+                    for artifact in response.task.artifacts:
+                        for p in artifact.parts:
+                            if p.HasField("text"):
+                                result += p.text
+        return result or "Aucune réponse reçue."
+    except Exception as e:
+        print(f"[Orchestrateur] ⚠ Erreur agent {url} : {e}")
+        return f"Données indisponibles pour cet agent ({str(e)[:120]})"
 
 
 @tool
