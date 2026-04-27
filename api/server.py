@@ -37,5 +37,10 @@ async def chat(query: Query):
     }
 
 
+@app.on_event("startup")
+async def on_startup():
+    print("\n🌍 Travel Agent disponible sur : http://localhost:8000\n")
+
+
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8000)

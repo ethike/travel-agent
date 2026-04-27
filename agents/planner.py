@@ -5,7 +5,7 @@ def planner_node(state: dict) -> dict:
     print(f"[Planner] Analyse de la requête : {state['user_query']}")
 
     prompt = f"""
-    Extrais uniquement les noms de villes ou de pays mentionnés dans cette requête.
+    Extrais tous les lieux mentionnés dans cette requête : villes, régions, îles, pays.
     Réponds UNIQUEMENT avec les noms séparés par des virgules, sans rien ajouter d'autre.
 
     Requête : {state['user_query']}
