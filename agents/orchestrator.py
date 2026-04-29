@@ -11,6 +11,20 @@ from a2a.types.a2a_pb2 import SendMessageRequest, Role
 from core.llm_client import llm
 from core.state import TravelState
 
+AGENT_PORTS = [8001, 8002, 8003, 8004]
+
+
+async def _fetch_agent_card(port: int) -> dict | None:
+    url = f"http://localhost:{port}/.well-known/agent-card.json"
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            response = await client.get(url)
+            response.raise_for_status()
+            return response.json()
+    except Exception as e:
+        print(f"[Orchestrateur] ⚠ Impossible de joindre l'agent sur le port {port} : {e}")
+        return None
+
 
 async def _call_a2a_agent(url: str, message: str) -> str:
     try:
@@ -35,46 +49,38 @@ async def _call_a2a_agent(url: str, message: str) -> str:
         return f"Données indisponibles pour cet agent ({str(e)[:120]})"
 
 
-@tool
-async def call_weather_agent(query: str) -> str:
-    """Obtient la météo actuelle et les activités saisonnières pour une destination.
-    Utilise cet agent pour toute question sur le temps qu'il fait, la météo ou la saison idéale."""
-    print(f"[Orchestrateur] → WeatherAgent : {query}")
-    return await _call_a2a_agent("http://localhost:8002", query)
+def _make_tool(agent_name: str, description: str, base_url: str):
+    async def agent_tool(query: str) -> str:
+        print(f"[Orchestrateur] → {agent_name} : {query}")
+        return await _call_a2a_agent(base_url, query)
+
+    agent_tool.__name__ = agent_name
+    agent_tool.__doc__ = description
+    return tool(agent_tool)
 
 
-@tool
-async def call_tourism_agent(query: str) -> str:
-    """Obtient les attractions touristiques et les activités à faire dans une destination.
-    Utilise cet agent pour toute question sur quoi visiter, que faire, les monuments."""
-    print(f"[Orchestrateur] → TourismAgent : {query}")
-    return await _call_a2a_agent("http://localhost:8003", query)
+async def build_tools() -> list:
+    tools = []
+    for port in AGENT_PORTS:
+        card = await _fetch_agent_card(port)
+        if card is None:
+            continue
+
+        name = card.get("name", f"agent_{port}")
+        description = card.get("description", "")
+        base_url = f"http://localhost:{port}"
+
+        tools.append(_make_tool(name, description, base_url))
+        print(f"[Orchestrateur] ✓ Agent découvert : {name} ({base_url})")
+
+    return tools
 
 
-@tool
-async def call_transport_agent(query: str) -> str:
-    """Trouve les options de transport et les vols disponibles entre des villes.
-    Utilise cet agent pour toute question sur comment se déplacer, trains, vols, bus."""
-    print(f"[Orchestrateur] → TransportAgent : {query}")
-    return await _call_a2a_agent("http://localhost:8004", query)
-
-
-@tool
-async def call_budget_agent(query: str) -> str:
-    """Estime le budget complet d'un voyage : vols, hôtels et coût de la vie.
-    Utilise cet agent pour toute question sur les prix, le budget ou les coûts."""
-    print(f"[Orchestrateur] → BudgetAgent : {query}")
-    return await _call_a2a_agent("http://localhost:8001", query)
-
-
-TOOLS = [call_weather_agent, call_tourism_agent, call_transport_agent, call_budget_agent]
-
-SYSTEM_PROMPT = """Tu es un agent orchestrateur spécialisé en conseil voyage.
-Tu as accès à quatre agents spécialisés :
-- call_weather_agent : météo et activités saisonnières
-- call_tourism_agent : attractions touristiques et activités
-- call_transport_agent : options de transport et vols
-- call_budget_agent : estimation du budget (vols, hôtels, coût de la vie)
+def _build_system_prompt(tools: list) -> str:
+    tool_lines = "\n".join(f"- {t.name} : {t.description}" for t in tools)
+    return f"""Tu es un agent orchestrateur spécialisé en conseil voyage.
+Tu as accès aux agents spécialisés suivants :
+{tool_lines}
 
 Utilise uniquement les agents nécessaires selon la question posée.
 Synthétise leurs réponses en une réponse claire, structurée et agréable en français."""
@@ -82,7 +88,9 @@ Synthétise leurs réponses en une réponse claire, structurée et agréable en 
 
 async def orchestrator_node(state: TravelState) -> dict:
     print(f"[Orchestrateur] Requête reçue : {state['user_query']}")
-    agent = create_react_agent(llm, TOOLS, prompt=SYSTEM_PROMPT)
+    tools = await build_tools()
+    system_prompt = _build_system_prompt(tools)
+    agent = create_react_agent(llm, tools, prompt=system_prompt)
     result = await agent.ainvoke({
         "messages": [HumanMessage(content=state["user_query"])]
     })

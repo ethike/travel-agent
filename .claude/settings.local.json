@@ -1,7 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "WebSearch"
+      "WebSearch",
+      "Bash(python3 -c \"from a2a.utils.constants import AGENT_CARD_WELL_KNOWN_PATH; print\\(AGENT_CARD_WELL_KNOWN_PATH\\)\")"
     ]
   }
 }
